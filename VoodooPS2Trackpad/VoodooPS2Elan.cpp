@@ -2025,9 +2025,13 @@ void ApplePS2Elan::sendTouchData() {
     static_assert(VOODOO_INPUT_MAX_TRANSDUCERS >= ETP_MAX_FINGERS, "Trackpad supports too many fingers");
 
     int transducers_count = 0;
+    int active_count = 0;
     for (int i = 0; i < ETP_MAX_FINGERS; i++) {
         const auto &state = virtualFinger[i];
-        if (!state.touch) {
+        // A lifted finger is reported one more time, so macOS sees it end
+        bool lifted = !state.touch && wasTouching[i];
+        wasTouching[i] = state.touch;
+        if (!state.touch && !lifted) {
             continue;
         }
 
@@ -2038,8 +2042,11 @@ void ApplePS2Elan::sendTouchData() {
         transducer.timestamp = timestamp;
 
         transducer.isValid = true;
-        transducer.isPhysicalButtonDown = info.is_buttonpad && state.button;
-        transducer.isTransducerActive = true;
+        transducer.isPhysicalButtonDown = !lifted && info.is_buttonpad && state.button;
+        transducer.isTransducerActive = !lifted;
+        if (!lifted) {
+            active_count++;
+        }
 
         transducer.secondaryId = i;
         transducer.fingerType = GetBestFingerType(transducers_count);
@@ -2095,7 +2102,7 @@ void ApplePS2Elan::sendTouchData() {
     }
 
     if (!info.is_buttonpad) {
-        if (transducers_count == 0) {
+        if (active_count == 0) {
             trackpointReport.timestamp = timestamp;
             trackpointReport.buttons = leftButton | rightButton;
             trackpointReport.dx = trackpointReport.dy = 0;

@@ -240,6 +240,7 @@ private:
     int heldFingers = 0;
     int headPacketsCount = 0;
     elan_virtual_finger_state virtualFinger[ETP_MAX_FINGERS] {};
+    bool wasTouching[ETP_MAX_FINGERS] {};  // to report finger lift once
 
     static_assert(ETP_MAX_FINGERS <= kMT2FingerTypeLittleFinger, "Too many fingers for one hand");
 
